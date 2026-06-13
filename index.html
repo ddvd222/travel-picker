@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日出行选择 - 扭蛋盲盒</title>
+<style>
+/* ========== Reset & Base ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, #f0f4f8 0%, #e8f0e8 50%, #f5f0e8 100%);
+  min-height: 100vh;
+  color: #333;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* ========== Layout ========== */
+.app-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+/* ========== Header ========== */
+.app-header {
+  text-align: center;
+  padding: 24px 0 12px;
+}
+.app-header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #2c3e50;
+  letter-spacing: 2px;
+}
+.app-header .subtitle {
+  font-size: 13px;
+  color: #888;
+  margin-top: 4px;
+}
+
+/* ========== Date Picker Section ========== */
+.date-picker-section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  text-align: center;
+}
+.date-picker-section .section-label {
+  font-size: 15px;
+  color: #666;
+  margin-bottom: 16px;
+  letter-spacing: 1px;
+}
+.date-picker-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.date-picker-row select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 10px 32px 10px 14px;
+  font-size: 16px;
+  border: 2px solid #e0e0e0;
+  border-radius: 10px;
+  background: #fafafa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 10px center;
+  cursor: pointer;
+  min-width: 90px;
+  text-align: center;
+  transition: border-color 0.2s;
+}
+.date-picker-row select:focus {
+  border-color: #5b9a5b;
+  outline: none;
+}
+.date-picker-row .sep {
+  font-size: 18px;
+  color: #999;
+  font-weight: 700;
+}
+.btn-confirm-date {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 12px 48px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #5b9a5b, #4a8a4a);
+  border: none;
+  border-radius: 24px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 14px rgba(90, 154, 90, 0.3);
+}
+.btn-confirm-date:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(90, 154, 90, 0.4); }
+.btn-confirm-date:active { transform: scale(0.97); }
+
+.selected-date-display {
+  display: none;
+  text-align: center;
+  font-size: 14px;
+  color: #5b9a5b;
+  margin-top: 12px;
+  font-weight: 500;
+}
+
+/* ========== Modal ========== */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.modal-overlay.active { display: flex; }
+.modal-box {
+  background: #fff;
+  border-radius: 20px;
+  padding: 36px 28px 28px;
+  text-align: center;
+  max-width: 380px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: modalIn 0.3s ease;
+}
+@keyframes modalIn {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.modal-box .modal-icon {
+  font-size: 56px;
+  margin-bottom: 12px;
+}
+.modal-box .modal-text {
+  font-size: 18px;
+  font-weight: 600;
+  color: #2c3e50;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+.modal-buttons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+.modal-buttons button {
+  padding: 12px 36px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 24px;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: transform 0.15s;
+}
+.modal-buttons button:active { transform: scale(0.95); }
+.btn-yes {
+  background: linear-gradient(135deg, #5b9a5b, #4a8a4a);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(90, 154, 90, 0.35);
+}
+.btn-no {
+  background: #f0f0f0;
+  color: #888;
+}
+
+/* ========== Gacha Machine ========== */
+.gacha-section {
+  display: none;
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px 20px 28px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.gacha-section.active { display: block; }
+
+.gacha-machine {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  position: relative;
+}
+.gacha-columns {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+}
+.gacha-col {
+  flex: 1;
+  background: linear-gradient(180deg, #f9fafb 0%, #fff 50%, #f9fafb 100%);
+  border: 3px solid #e8e8e8;
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gacha-col .col-label {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  color: #bbb;
+  letter-spacing: 1px;
+  z-index: 2;
+}
+.gacha-col .col-text {
+  font-size: 20px;
+  font-weight: 700;
+  color: #2c3e50;
+  text-align: center;
+  padding: 20px 8px;
+  word-break: keep-all;
+  transition: none;
+  z-index: 1;
+}
+.gacha-col.spinning .col-text {
+  animation: textFlicker 0.08s infinite;
+}
+@keyframes textFlicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+}
+.gacha-col.stopping .col-text {
+  animation: textSlowdown 0.2s ease-out;
+}
+.gacha-col.stopped {
+  border-color: #5b9a5b;
+  box-shadow: 0 0 0 3px rgba(91,154,91,0.12);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+/* ========== Lever ========== */
+.lever-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 64px;
+  margin-left: 12px;
+  position: relative;
+}
+.lever-track {
+  width: 10px;
+  height: 160px;
+  background: linear-gradient(180deg, #e0e0e0, #ccc, #e0e0e0);
+  border-radius: 5px;
+  position: relative;
+  margin-top: 10px;
+}
+.lever-handle {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  background: radial-gradient(circle at 40% 35%, #ff6b6b, #d94040);
+  border-radius: 50%;
+  cursor: grab;
+  box-shadow: 0 4px 12px rgba(217,64,64,0.4);
+  transition: top 0.15s cubic-bezier(0.25, 0.8, 0.25, 1.2);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lever-handle::after {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.5), transparent);
+  border-radius: 50%;
+}
+.lever-handle:active { cursor: grabbing; }
+.lever-handle.pulled {
+  top: 100px;
+  transition: top 0.1s ease-in;
+}
+.lever-handle.releasing {
+  top: 0;
+  transition: top 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.lever-label {
+  font-size: 11px;
+  color: #aaa;
+  margin-top: 8px;
+  letter-spacing: 1px;
+}
+
+/* ========== Stop Button & Result ========== */
+.btn-stop {
+  display: none;
+  margin: 20px auto 0;
+  padding: 10px 40px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  box-shadow: 0 3px 10px rgba(231,76,60,0.3);
+  transition: transform 0.15s;
+}
+.btn-stop.show { display: block; }
+.btn-stop:active { transform: scale(0.95); }
+
+.result-display {
+  display: none;
+  margin-top: 18px;
+  padding: 16px;
+  background: linear-gradient(135deg, #f0f9f0, #f5fdf5);
+  border-radius: 12px;
+  text-align: center;
+  border: 1px dashed #5b9a5b;
+}
+.result-display.show { display: block; }
+.result-display .result-title {
+  font-size: 13px;
+  color: #5b9a5b;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.result-display .result-items {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.result-display .result-item {
+  background: #fff;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2c3e50;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+.result-display .result-date {
+  font-size: 12px;
+  color: #999;
+  margin-top: 10px;
+}
+
+/* ========== History Section ========== */
+.history-section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px 20px 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.history-header h2 {
+  font-size: 17px;
+  font-weight: 700;
+  color: #2c3e50;
+  letter-spacing: 1px;
+}
+.history-header .btn-clear {
+  font-size: 12px;
+  color: #ccc;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+  transition: color 0.2s;
+}
+.history-header .btn-clear:hover { color: #e74c3c; }
+
+.history-list { list-style: none; }
+.history-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f5f5f5;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.history-item:last-child { border-bottom: none; }
+.history-item .h-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5b9a5b;
+  background: #f0f9f0;
+  padding: 4px 10px;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.history-item .h-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: 1;
+}
+.history-item .h-tag {
+  font-size: 13px;
+  background: #f5f5f5;
+  padding: 4px 10px;
+  border-radius: 12px;
+  color: #555;
+}
+.history-item .btn-delete {
+  font-size: 11px;
+  color: #ccc;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  margin-left: auto;
+  transition: color 0.2s;
+}
+.history-item .btn-delete:hover { color: #e74c3c; }
+.history-empty {
+  text-align: center;
+  color: #ccc;
+  padding: 32px 0;
+  font-size: 14px;
+}
+
+/* ========== Responsive ========== */
+@media (max-width: 500px) {
+  .app-header h1 { font-size: 22px; }
+  .gacha-col { height: 140px; }
+  .gacha-col .col-text { font-size: 16px; padding: 12px 4px; }
+  .lever-track { height: 120px; }
+  .lever-handle { width: 36px; height: 36px; }
+  .lever-handle.pulled { top: 70px; }
+  .gacha-columns { gap: 6px; }
+  .lever-area { width: 48px; margin-left: 6px; }
+  .date-picker-row select { font-size: 14px; padding: 8px 24px 8px 10px; min-width: 70px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- Header -->
+  <header class="app-header">
+    <h1>🎰 今日出行选择</h1>
+    <p class="subtitle">随机盲盒 · 扭蛋出行</p>
+  </header>
+
+  <!-- Date Picker -->
+  <section class="date-picker-section" id="datePickerSection">
+    <p class="section-label">📅 请选择出行日期</p>
+    <div class="date-picker-row">
+      <select id="selYear" aria-label="年份"></select>
+      <span class="sep">年</span>
+      <select id="selMonth" aria-label="月份"></select>
+      <span class="sep">月</span>
+      <select id="selDay" aria-label="日期"></select>
+      <span class="sep">日</span>
+    </div>
+    <button class="btn-confirm-date" id="btnConfirmDate">确 认 日 期</button>
+    <div class="selected-date-display" id="selectedDateDisplay"></div>
+  </section>
+
+  <!-- Gacha Machine -->
+  <section class="gacha-section" id="gachaSection">
+    <p style="text-align:center;font-size:13px;color:#999;margin-bottom:14px;">
+      当前日期：<strong id="gachaDateLabel" style="color:#5b9a5b;"></strong>
+      &nbsp;<button id="btnChangeDate" style="font-size:11px;color:#5b9a5b;background:none;border:1px solid #5b9a5b;border-radius:10px;padding:2px 10px;cursor:pointer;">切换</button>
+    </p>
+    <div class="gacha-machine">
+      <div class="gacha-columns">
+        <!-- Column 1: 区域 -->
+        <div class="gacha-col" id="col1">
+          <span class="col-label">城区</span>
+          <span class="col-text" id="colText1">—</span>
+        </div>
+        <!-- Column 2: 美食 -->
+        <div class="gacha-col" id="col2">
+          <span class="col-label">美食</span>
+          <span class="col-text" id="colText2">—</span>
+        </div>
+        <!-- Column 3: 活动 -->
+        <div class="gacha-col" id="col3">
+          <span class="col-label">活动</span>
+          <span class="col-text" id="colText3">—</span>
+        </div>
+      </div>
+      <!-- Lever -->
+      <div class="lever-area" id="leverArea">
+        <div class="lever-track">
+          <div class="lever-handle" id="leverHandle" title="下拉拉杆开始抽签"></div>
+        </div>
+        <span class="lever-label">拉杆</span>
+      </div>
+    </div>
+    <button class="btn-stop" id="btnStop">🛑 停 止</button>
+    <div class="result-display" id="resultDisplay">
+      <p class="result-title">🎉 本次出行结果</p>
+      <div class="result-items">
+        <span class="result-item" id="resultArea"></span>
+        <span class="result-item" id="resultFood"></span>
+        <span class="result-item" id="resultActivity"></span>
+      </div>
+      <p class="result-date" id="resultDate"></p>
+    </div>
+  </section>
+
+  <!-- History -->
+  <section class="history-section" id="historySection">
+    <div class="history-header">
+      <h2>📋 历史选择</h2>
+      <button class="btn-clear" id="btnClearAll">清空全部</button>
+    </div>
+    <ul class="history-list" id="historyList"></ul>
+    <div class="history-empty" id="historyEmpty">暂无历史记录</div>
+  </section>
+</div>
+
+<!-- Confirmation Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-icon">🎁</div>
+    <p class="modal-text">是否准备好<br>随机来一次盲盒出行？</p>
+    <div class="modal-buttons">
+      <button class="btn-yes" id="btnYes">是，出发！</button>
+      <button class="btn-no" id="btnNo">否</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============ DATA ============
+  const COLUMN_DATA = [
+    ['东城区', '西城区', '朝阳区', '海淀区', '丰台区', '石景山区', '门头沟区', '房山区'],
+    ['火锅', '烤肉', '烧烤', '川菜', '湘菜', '云南菜', '江西菜', '鲁菜', '烤鸭', '天津菜', '粤菜', '家常菜', '小吃', '海鲜', '日料', '西餐', '面类'],
+    ['看电影', 'KTV', '户外散步', '逛商场', '逛公园', '桌游', '运动健身', '探店打卡', '骑行', '美术馆/展馆', '逛街购物', '按摩', '洗浴', 'citywalk']
+  ];
+
+  const STORAGE_KEY = 'travel_records';
+
+  // ============ DOM REFS ============
+  const $ = (sel) => document.querySelector(sel);
+  const selYear = $('#selYear');
+  const selMonth = $('#selMonth');
+  const selDay = $('#selDay');
+  const btnConfirmDate = $('#btnConfirmDate');
+  const selectedDateDisplay = $('#selectedDateDisplay');
+  const gachaSection = $('#gachaSection');
+  const gachaDateLabel = $('#gachaDateLabel');
+  const btnChangeDate = $('#btnChangeDate');
+  const colTexts = [$('#colText1'), $('#colText2'), $('#colText3')];
+  const cols = [$('#col1'), $('#col2'), $('#col3')];
+  const leverHandle = $('#leverHandle');
+  const leverArea = $('#leverArea');
+  const btnStop = $('#btnStop');
+  const resultDisplay = $('#resultDisplay');
+  const resultArea = $('#resultArea');
+  const resultFood = $('#resultFood');
+  const resultActivity = $('#resultActivity');
+  const resultDate = $('#resultDate');
+  const historyList = $('#historyList');
+  const historyEmpty = $('#historyEmpty');
+  const btnClearAll = $('#btnClearAll');
+  const confirmModal = $('#confirmModal');
+  const btnYes = $('#btnYes');
+  const btnNo = $('#btnNo');
+  const datePickerSection = $('#datePickerSection');
+  const btnConfirmDateEl = $('#btnConfirmDate');
+
+  // ============ STATE ============
+  let selectedDate = '';        // 'YYYY-MM-DD'
+  let isSpinning = false;
+  let spinIntervals = [null, null, null];
+  let finalResults = ['', '', ''];
+
+  // ============ DATE PICKER LOGIC ============
+  function populateYears() {
+    selYear.innerHTML = '';
+    const thisYear = new Date().getFullYear();
+    for (let y = thisYear; y >= thisYear - 5; y--) {
+      const opt = document.createElement('option');
+      opt.value = y;
+      opt.textContent = y + '年';
+      selYear.appendChild(opt);
+    }
+  }
+
+  function populateMonths() {
+    selMonth.innerHTML = '';
+    for (let m = 1; m <= 12; m++) {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = m + '月';
+      selMonth.appendChild(opt);
+    }
+  }
+
+  function getDaysInMonth(year, month) {
+    return new Date(year, month, 0).getDate();
+  }
+
+  function populateDays() {
+    const year = parseInt(selYear.value);
+    const month = parseInt(selMonth.value);
+    const days = getDaysInMonth(year, month);
+    const prevDay = parseInt(selDay.value) || 0;
+
+    selDay.innerHTML = '';
+    for (let d = 1; d <= days; d++) {
+      const opt = document.createElement('option');
+      opt.value = d;
+      opt.textContent = d + '日';
+      selDay.appendChild(opt);
+    }
+    // Try to restore previous day selection
+    if (prevDay <= days && prevDay > 0) {
+      selDay.value = prevDay;
+    }
+  }
+
+  function getSelectedDateString() {
+    const y = selYear.value;
+    const m = String(selMonth.value).padStart(2, '0');
+    const d = String(selDay.value).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  selYear.addEventListener('change', populateDays);
+  selMonth.addEventListener('change', populateDays);
+
+  // Initialize date picker
+  const today = new Date();
+  populateYears();
+  populateMonths();
+  selYear.value = today.getFullYear();
+  selMonth.value = today.getMonth() + 1;
+  populateDays();
+  selDay.value = today.getDate();
+
+  // ============ LOCAL STORAGE ============
+  function loadRecords() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveRecords(records) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    } catch (e) {
+      alert('本地存储空间不足，请清理历史记录。');
+    }
+  }
+
+  function saveResult(dateStr, area, food, activity) {
+    const records = loadRecords();
+    records[dateStr] = { area, food, activity };
+    saveRecords(records);
+  }
+
+  function deleteRecord(dateStr) {
+    const records = loadRecords();
+    delete records[dateStr];
+    saveRecords(records);
+    renderHistory();
+  }
+
+  function clearAllRecords() {
+    if (confirm('确定要清空全部历史记录吗？此操作不可恢复。')) {
+      localStorage.removeItem(STORAGE_KEY);
+      renderHistory();
+    }
+  }
+
+  // ============ HISTORY RENDERING ============
+  function renderHistory() {
+    const records = loadRecords();
+    const dates = Object.keys(records).sort().reverse();
+
+    historyList.innerHTML = '';
+
+    if (dates.length === 0) {
+      historyEmpty.style.display = 'block';
+      return;
+    }
+
+    historyEmpty.style.display = 'none';
+
+    dates.forEach(dateStr => {
+      const r = records[dateStr];
+      const li = document.createElement('li');
+      li.className = 'history-item';
+      li.innerHTML = `
+        <span class="h-date">${dateStr}</span>
+        <span class="h-tags">
+          <span class="h-tag">📍${r.area}</span>
+          <span class="h-tag">🍜${r.food}</span>
+          <span class="h-tag">🎯${r.activity}</span>
+        </span>
+        <button class="btn-delete" data-date="${dateStr}" title="删除此条">✕</button>
+      `;
+      historyList.appendChild(li);
+    });
+
+    // Bind delete buttons
+    historyList.querySelectorAll('.btn-delete').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        deleteRecord(this.dataset.date);
+      });
+    });
+  }
+
+  // ============ GACHA MACHINE LOGIC ============
+  function getRandomItem(colIndex) {
+    const data = COLUMN_DATA[colIndex];
+    return data[Math.floor(Math.random() * data.length)];
+  }
+
+  function startSpinning() {
+    if (isSpinning) return;
+    isSpinning = true;
+
+    // Reset
+    finalResults = ['', '', ''];
+    btnStop.classList.add('show');
+    resultDisplay.classList.remove('show');
+    cols.forEach(c => {
+      c.classList.remove('stopped');
+      c.classList.add('spinning');
+    });
+
+    // Start all three columns spinning
+    for (let i = 0; i < 3; i++) {
+      spinIntervals[i] = setInterval(() => {
+        colTexts[i].textContent = getRandomItem(i);
+      }, 60);
+    }
+  }
+
+  function stopColumn(colIndex, delay) {
+    return new Promise(resolve => {
+      // Deceleration: gradually slow down
+      let interval = 60;
+      const maxInterval = 400;
+      const steps = [];
+      // Calculate deceleration steps
+      let t = interval;
+      while (t < maxInterval) {
+        steps.push(t);
+        t = Math.floor(t * 1.35);
+      }
+      steps.push(maxInterval);
+      steps.push(maxInterval);
+
+      let stepIdx = 0;
+
+      function tick() {
+        if (stepIdx >= steps.length) {
+          // Final stop
+          clearInterval(spinIntervals[colIndex]);
+          spinIntervals[colIndex] = null;
+          cols[colIndex].classList.remove('spinning', 'stopping');
+          cols[colIndex].classList.add('stopped');
+          resolve();
+          return;
+        }
+
+        colTexts[colIndex].textContent = getRandomItem(colIndex);
+        const nextDelay = steps[stepIdx];
+        stepIdx++;
+        spinIntervals[colIndex] = setTimeout(tick, nextDelay);
+      }
+
+      // Clear the fast interval, start deceleration
+      clearInterval(spinIntervals[colIndex]);
+      cols[colIndex].classList.remove('spinning');
+      cols[colIndex].classList.add('stopping');
+      tick();
+    });
+  }
+
+  async function stopAllColumns() {
+    if (!isSpinning) return;
+
+    // Hide stop button immediately
+    btnStop.classList.remove('show');
+
+    // Stop columns one by one with staggered delays
+    // Column 1 stops first, then 2, then 3
+    await stopColumn(0, 0);
+    await new Promise(r => setTimeout(r, 300));
+    await stopColumn(1, 0);
+    await new Promise(r => setTimeout(r, 300));
+    await stopColumn(2, 0);
+
+    // Read final results
+    finalResults = colTexts.map(el => el.textContent);
+
+    // Save to localStorage
+    saveResult(selectedDate, finalResults[0], finalResults[1], finalResults[2]);
+
+    // Show result
+    resultArea.textContent = '📍 ' + finalResults[0];
+    resultFood.textContent = '🍜 ' + finalResults[1];
+    resultActivity.textContent = '🎯 ' + finalResults[2];
+    resultDate.textContent = '日期：' + selectedDate;
+    resultDisplay.classList.add('show');
+
+    isSpinning = false;
+    renderHistory();
+  }
+
+  // ============ LEVER INTERACTION ============
+  function pullLever() {
+    if (isSpinning) return;
+    leverHandle.classList.add('pulled');
+    leverHandle.classList.remove('releasing');
+    startSpinning();
+  }
+
+  function releaseLever() {
+    leverHandle.classList.remove('pulled');
+    leverHandle.classList.add('releasing');
+  }
+
+  // Mouse events
+  leverHandle.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    pullLever();
+  });
+
+  document.addEventListener('mouseup', (e) => {
+    if (leverHandle.classList.contains('pulled')) {
+      releaseLever();
+    }
+  });
+
+  // Touch events for mobile
+  leverHandle.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    pullLever();
+  }, { passive: false });
+
+  document.addEventListener('touchend', (e) => {
+    if (leverHandle.classList.contains('pulled')) {
+      releaseLever();
+    }
+  });
+
+  // Stop button
+  btnStop.addEventListener('click', () => {
+    if (isSpinning) {
+      stopAllColumns();
+    }
+  });
+
+  // Click anywhere on gacha section to stop (when spinning)
+  gachaSection.addEventListener('click', (e) => {
+    // Don't trigger if clicking the lever or stop button
+    if (isSpinning && !e.target.closest('.lever-area') && !e.target.closest('.btn-stop')) {
+      stopAllColumns();
+    }
+  });
+
+  // ============ MODAL & STATE FLOW ============
+  btnConfirmDate.addEventListener('click', () => {
+    selectedDate = getSelectedDateString();
+    // Show confirmation modal
+    confirmModal.querySelector('.modal-text').innerHTML =
+      `已选择 <strong style="color:#5b9a5b;">${selectedDate}</strong><br>是否准备好随机来一次盲盒出行？`;
+    confirmModal.classList.add('active');
+  });
+
+  btnYes.addEventListener('click', () => {
+    confirmModal.classList.remove('active');
+    // Show gacha machine
+    gachaDateLabel.textContent = selectedDate;
+    gachaSection.classList.add('active');
+    selectedDateDisplay.style.display = 'block';
+    selectedDateDisplay.textContent = '✅ 已选日期：' + selectedDate;
+    // Scroll to gacha
+    gachaSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  btnNo.addEventListener('click', () => {
+    confirmModal.classList.remove('active');
+    // Try to close the window
+    window.close();
+    // Fallback: if window.close() doesn't work (page not opened by script)
+    setTimeout(() => {
+      if (!document.hidden) {
+        document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;font-size:18px;color:#999;">👋 感谢使用，请关闭此页面</div>';
+      }
+    }, 300);
+  });
+
+  // Close modal by clicking overlay
+  confirmModal.addEventListener('click', (e) => {
+    if (e.target === confirmModal) {
+      confirmModal.classList.remove('active');
+    }
+  });
+
+  // Change date button
+  btnChangeDate.addEventListener('click', () => {
+    gachaSection.classList.remove('active');
+    selectedDateDisplay.style.display = 'none';
+    btnStop.classList.remove('show');
+    resultDisplay.classList.remove('show');
+    // Reset gacha
+    colTexts.forEach(el => { el.textContent = '—'; });
+    cols.forEach(c => { c.classList.remove('stopped', 'spinning', 'stopping'); });
+    datePickerSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  // Clear all button
+  btnClearAll.addEventListener('click', clearAllRecords);
+
+  // ============ INIT ============
+  function init() {
+    renderHistory();
+
+    // If there's existing data, pre-fill date to today
+    selectedDate = getSelectedDateString();
+
+    // Check if we should restore a previous session
+    const records = loadRecords();
+    if (Object.keys(records).length > 0) {
+      // Show gacha is available
+    }
+  }
+
+  init();
+
+  console.log('🎰 今日出行选择 - 扭蛋盲盒已就绪');
+  console.log('  📅 选择日期 → 🎁 确认弹窗 → 🎰 下拉拉杆 → 🛑 点击停止');
+  console.log('  💾 数据存储在浏览器 localStorage');
+  console.log('  📱 支持 PC 和移动端');
+
+})();
+</script>
+</body>
+</html>
